@@ -570,6 +570,71 @@ namespace gaco_api.Controllers
             return Ok(response);
         }
 
+        [HttpGet]
+        [Route("ReporteConFactura")]
+        public async Task<IActionResult> ReporteConFactura()
+        {
+            var reportes = await _context.ReporteServicios
+                .Where(r => r.Seguimentos
+                    .SelectMany(s => s.Evidencia)
+                    .Any(e => e.IdCatEstatus == 4))
+                .Select(r => new ReporteServicioResponse
+                {
+                    Id = r.Id,
+                    IdCliente = r.IdCliente,
+                    Cliente = r.IdClienteNavigation.Nombre,
+                    Titulo = r.Titulo
+                })
+                .ToListAsync();
+
+            var reporteIds = reportes.Select(r => r.Id).ToList();
+
+            var evidencias = await _context.Evidencias
+                .Where(e => e.IdCatEstatus == 4
+                    && reporteIds.Contains(e.IdSeguimentoNavigation.IdReporteServicio))
+                .Select(e => new
+                {
+                    ReporteServicioId = e.IdSeguimentoNavigation.IdReporteServicio,
+                    Evidencia = e
+                })
+                .ToListAsync();
+
+            foreach (var reporte in reportes)
+            {
+                reporte.Evidencias = new List<EvidenciaResponse>();
+
+                var evidenciasReporte = evidencias
+                    .Where(e => e.ReporteServicioId == reporte.Id)
+                    .Select(e => e.Evidencia);
+
+                foreach (var evidencia in evidenciasReporte)
+                {
+                    var base64String = await _utilidades.ObtenerBase64Async(
+                        _utilidades.GetPhysicalPath(evidencia.Ruta));
+
+                    reporte.Evidencias!.Add(new EvidenciaResponse
+                    {
+                        Extension = evidencia.Extension,
+                        FechaCreacion = evidencia.FechaCreacion,
+                        FechaModificacion = evidencia.FechaModificacion,
+                        Id = evidencia.Id,
+                        IdCatEstatus = evidencia.IdCatEstatus,
+                        IdSeguimento = evidencia.IdSeguimento,
+                        Nombre = evidencia.Nombre,
+                        Ruta = _utilidades.GetFullUrl(evidencia.Ruta),
+                        Base64 = base64String,
+                        Size = _utilidades.GetBase64SizeInKB(base64String)
+                    });
+                }
+            }
+
+            return Ok(new DefaultResponse<List<ReporteServicioResponse>>
+            {
+                Success = true,
+                Data = reportes
+            });
+        }
+
         [HttpPost]
         [Route("Nuevo")]
         public async Task<ActionResult> NuevoReporteServicio(NuevoReporteServicioRequest request)
@@ -1123,6 +1188,11 @@ namespace gaco_api.Controllers
                     Cliente = x.IdClienteNavigation.Nombre,
                     CatSolicitud = x.IdCatSolicitudNavigation.TipoSolicitud,
                     UsuarioTecnico = x.UsuarioTecnico,
+                     NombresEvidencias = x.Seguimentos
+                         .SelectMany(s => s.Evidencia)
+                         .Where(e => e.IdCatEstatus == 4)
+                         .Select(e => e.Nombre)
+                         .ToList(),
                 })
                 .ToListAsync();
 
@@ -1399,6 +1469,11 @@ namespace gaco_api.Controllers
                         CatSolicitud = x.IdCatSolicitudNavigation.TipoSolicitud,
                         // UsuarioTecnico = (x.IdUsuarioTecnicoNavigation.Nombres + " " + x.IdUsuarioTecnicoNavigation.Apellidos),
                         UsuarioTecnico = x.UsuarioTecnico,
+                        NombresEvidencias = x.Seguimentos
+                         .SelectMany(s => s.Evidencia)
+                         .Where(e => e.IdCatEstatus == 4)
+                         .Select(e => e.Nombre)
+                         .ToList(),
                     })
                     .Skip((request.NumeroPagina - 1) * request.CantidadPorPagina)
                     .Take(request.CantidadPorPagina)

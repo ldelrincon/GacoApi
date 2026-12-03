@@ -213,5 +213,81 @@ namespace gaco_api.Controllers
                     new DefaultResponse<object> { Message = ex.Message });
             }
         }
+
+        [HttpPost]
+        [Route("adjuntosfacturas")]
+        public async Task<ActionResult> AdjuntosFacturas(SeguimientoProductoEvidenciaRequest request)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(DefaultResponse<List<string>>.FromModelState(ModelState));
+                }
+
+                var seguimiento = await _context.Seguimentos
+                    .Where(x => x.IdReporteServicio == request.IdReporteServicio)
+                    .OrderByDescending(x => x.FechaCreacion)
+                    .ThenByDescending(x => x.Id)
+                    .FirstOrDefaultAsync();
+
+                if (seguimiento == null)
+                {
+                    return Conflict(new DefaultResponse<object>
+                    {
+                        Message = "El reporte de servicio no tiene seguimientos asociados."
+                    });
+                }
+
+                // Procesar únicamente evidencias; este endpoint no agrega productos.
+                if (request.Evidencias != null && request.Evidencias.Any())
+                {
+                    foreach (var evidenciaRS in request.Evidencias)
+                    {
+                        string rutaEvidencia;
+                        try
+                        {
+                            rutaEvidencia = await _utilidades.GuardarArchivoBase64Async(
+                                $"/Evidencias/Seguimento_{seguimiento.Id}",
+                                evidenciaRS.Extension,
+                                evidenciaRS.Base64
+                            );
+                        }
+                        catch (Exception ex)
+                        {
+                            await transaction.RollbackAsync();
+                            return Conflict(new DefaultResponse<object> { Message = $"Error al guardar evidencia: {ex.Message}" });
+                        }
+
+                        var evidencia = new Evidencia
+                        {
+                            IdSeguimento = seguimiento.Id,
+                            Nombre = evidenciaRS.Nombre,
+                            Extension = evidenciaRS.Extension,
+                            Ruta = rutaEvidencia,
+                            IdCatEstatus = 4,
+                        };
+
+                        await _context.Evidencias.AddAsync(evidencia);
+                        await _context.SaveChangesAsync();
+                    }
+                }
+
+                await transaction.CommitAsync();
+
+                return Ok(new DefaultResponse<object>
+                {
+                    Success = true,
+                    Message = "Registrado correctamente."
+                });
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new DefaultResponse<object> { Message = ex.Message });
+            }
+        }
     }
 }
