@@ -392,7 +392,7 @@ namespace gaco_api.Controllers
                 var TargetCorreo = new ClsModCorreo();
                 //TargetCorreo.strTo = "luisdelrincon7@gmail.com"; //correo usuario
                 TargetCorreo.strTo = "pagos@gaco.com.mx"; //correo usuario
-                TargetCorreo.strFrom = "notificaciones@gaco.com.mx"; //help@zivo.com.mx
+                TargetCorreo.strFrom = "gaconotificaciones@gaco.com.mx"; //help@zivo.com.mx
                 TargetCorreo.strFromNombre = string.Empty;
                 TargetCorreo.strCC = "mgomez@gaco.com.mx";
                 //TargetCorreo.strCC = "luis.delrincon@nezter.com";
@@ -400,7 +400,7 @@ namespace gaco_api.Controllers
                 TargetCorreo.strSubject = "Servicio a facturar";
 
                 TargetCorreo.strBody = "Servicio para facturación";
-                TargetCorreo.strPassword = "NotificacionesGACO1";
+                TargetCorreo.strPassword = "!2wEQSj@TQq2g%";
                 TargetCorreo.intPuerto = 587;
                 TargetCorreo.strHost = "smtp.ionos.com";
                 TargetCorreo.usaSSL = false;
@@ -1663,7 +1663,7 @@ namespace gaco_api.Controllers
                             var TargetCorreo = new ClsModCorreo();
                             //TargetCorreo.strTo = "luisdelrincon7@gmail.com"; //correo usuario
                             TargetCorreo.strTo = "pagos@gaco.com.mx"; //correo usuario
-                            TargetCorreo.strFrom = "notificaciones@gaco.com.mx"; //help@zivo.com.mx
+                            TargetCorreo.strFrom = "gaconotificaciones@gaco.com.mx"; //help@zivo.com.mx
                             TargetCorreo.strFromNombre = string.Empty;
                             TargetCorreo.strCC = "mgomez@gaco.com.mx";
                             //TargetCorreo.strCC = "luis.delrincon@nezter.com";
@@ -1671,7 +1671,7 @@ namespace gaco_api.Controllers
                             TargetCorreo.strSubject = "Servicio a facturar";
 
                             TargetCorreo.strBody = request.strBody;
-                            TargetCorreo.strPassword = "NotificacionesGACO1";
+                            TargetCorreo.strPassword = "!2wEQSj@TQq2g%";
                             TargetCorreo.intPuerto = 587;
                             TargetCorreo.strHost = "smtp.ionos.com";
                             TargetCorreo.usaSSL = false;
