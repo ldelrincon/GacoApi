@@ -111,7 +111,7 @@ namespace gaco_api.Controllers
                 {
                     //primer seguimiento
                     var primerSeguimento = await _context.Seguimentos
-                     .Include(x => x.Evidencia)
+                     .Include(x => x.Evidencia.Where(e => e.IdCatEstatus != 2))
                      .Include(x => x.RelSeguimentoProductos)
                      .ThenInclude(x => x.IdProductoNavigation).
                      Where(x => x.IdReporteServicio == objReporteServicioResponse.Id)
@@ -234,7 +234,7 @@ namespace gaco_api.Controllers
                 {
                     //primer seguimiento
                     var primerSeguimento = await _context.Seguimentos
-                     .Include(x => x.Evidencia)
+                     .Include(x => x.Evidencia.Where(e => e.IdCatEstatus != 2))
                      .Include(x => x.RelSeguimentoProductos)
                      .ThenInclude(x => x.IdProductoNavigation).
                      Where(x => x.IdReporteServicio == objReporteServicioResponse.Id)
@@ -335,7 +335,7 @@ namespace gaco_api.Controllers
             reporteServicios.Evidencias = new List<EvidenciaResponse>();
             // Obtener el primer seguimento.
             var primerSeguimento = await _context.Seguimentos
-                .Include(x => x.Evidencia)
+                .Include(x => x.Evidencia.Where(e => e.IdCatEstatus != 2))
                 .Include(x => x.RelSeguimentoProductos).ThenInclude(x => x.IdProductoNavigation)
                 .FirstOrDefaultAsync(x => x.IdReporteServicio == reporteServicios.Id);
 
@@ -363,7 +363,7 @@ namespace gaco_api.Controllers
                 }
 
                 // Llenar Evidencias.
-                foreach (var item in primerSeguimento.Evidencia)
+                foreach (var item in primerSeguimento.Evidencia.Where(e => e.IdCatEstatus != 2))
                 {
                     reporteServicios.Evidencias.Add(new EvidenciaResponse()
                     {
@@ -481,7 +481,7 @@ namespace gaco_api.Controllers
                 reporteServicio.Evidencias = new List<EvidenciaResponse>();
                 // Obtener el primer seguimento.
                 var primerSeguimento = await _context.Seguimentos
-                    .Include(x=> x.Evidencia)
+                    .Include(x=> x.Evidencia.Where(e => e.IdCatEstatus != 2))
                     .Include(x => x.RelSeguimentoProductos).ThenInclude(x=> x.IdProductoNavigation)
                     .FirstOrDefaultAsync(x => x.IdReporteServicio == reporteServicio.Id);
 
@@ -525,7 +525,7 @@ namespace gaco_api.Controllers
                     }
 
                     // Llenar Evidencias.
-                    foreach (var item in primerSeguimento.Evidencia)
+                    foreach (var item in primerSeguimento.Evidencia.Where(e => e.IdCatEstatus != 2))
                     {
                         
                         var base64String = await _utilidades.ObtenerBase64Async(_utilidades.GetPhysicalPath(item.Ruta));
@@ -568,6 +568,55 @@ namespace gaco_api.Controllers
             }
 
             return Ok(response);
+        }
+
+        [HttpPut]
+        [Route("CambiarEstatusEvidencia/{idEvidencia}")]
+        public async Task<IActionResult> CambiarEstatusEvidencia(long idEvidencia)
+        {
+            if (idEvidencia <= 0)
+            {
+                return BadRequest(new DefaultResponse<object>
+                {
+                    Success = false,
+                    Message = "El id de la evidencia no es válido."
+                });
+            }
+
+            try
+            {
+                var evidencia = await _context.Evidencias
+                    .FirstOrDefaultAsync(e => e.Id == idEvidencia);
+
+                if (evidencia == null)
+                {
+                    return NotFound(new DefaultResponse<object>
+                    {
+                        Success = false,
+                        Message = "La evidencia no existe o no se encontró."
+                    });
+                }
+
+                evidencia.IdCatEstatus = 2;
+                evidencia.FechaModificacion = DateTime.Now;
+
+                await _context.SaveChangesAsync();
+
+                return Ok(new DefaultResponse<object>
+                {
+                    Success = true,
+                    Message = "La evidencia se actualizó correctamente."
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new DefaultResponse<object>
+                    {
+                        Success = false,
+                        Message = $"Error al actualizar la evidencia: {ex.Message}"
+                    });
+            }
         }
 
         [HttpGet]
@@ -838,7 +887,8 @@ namespace gaco_api.Controllers
 
                 // Verificar existencia del reporte
                 var reporte = await _context.ReporteServicios
-                    .Include(r => r.Seguimentos).ThenInclude(r=> r.Evidencia)
+                    .Include(r => r.Seguimentos)
+                    .ThenInclude(r => r.Evidencia.Where(e => e.IdCatEstatus != 2))
                     .FirstOrDefaultAsync(r => r.Id == request.Id);
 
                 if (reporte == null)
@@ -1833,6 +1883,7 @@ namespace gaco_api.Controllers
                     new DefaultResponse<object> { Message = ex.Message });
             }
         }
+
 
     }
 }
